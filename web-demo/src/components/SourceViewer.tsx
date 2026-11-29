@@ -85,7 +85,20 @@ function Legend({ cls, label }: { cls: string; label: string }) {
 
 const KW = /\b(SUBROUTINE|FUNCTION|END\s*IF|ENDIF|ENDDO|END|IF|THEN|ELSE\s*IF|ELSEIF|ELSE|DO|CONTINUE|RETURN|CALL|GO\s*TO|PARAMETER|DIMENSION|DOUBLE\s+PRECISION|INTEGER|CHARACTER\*\d+|INCLUDE|COMMON)\b/gi;
 
-function Code({ text }: { text: string }) {
+/** Highlights cols 1-5 / 6 / 7-72 / 73-80 of one fixed-form line. */
+export function FortranCode({ line, amber = false }: { line: string; amber?: boolean }) {
+  if (!amber) return <Code text={line} />;
+  return (
+    <>
+      <span className="text-ember-400">{line.slice(0, 5).padEnd(5)}</span>
+      <span className="bg-spirit-400/15 text-spirit-300">{line.slice(5, 6).padEnd(1)}</span>
+      <Code text={line.slice(6, 72)} amber />
+      {line.length > 72 && <span className="text-blood-300/70">{line.slice(72)}</span>}
+    </>
+  );
+}
+
+function Code({ text, amber = false }: { text: string; amber?: boolean }) {
   const bang = text.indexOf("!");
   const code = bang >= 0 ? text.slice(0, bang) : text;
   const tail = bang >= 0 ? text.slice(bang) : "";
@@ -100,7 +113,7 @@ function Code({ text }: { text: string }) {
   return (
     <>
       {parts.map((p, i) => (
-        <span key={i} className={p.kw ? "font-semibold text-frost-400" : "text-bone-100"}>
+        <span key={i} className={p.kw ? (amber ? "font-semibold text-ember-300" : "font-semibold text-frost-400") : amber ? "text-[#f5d9a8]" : "text-bone-100"}>
           {p.t}
         </span>
       ))}

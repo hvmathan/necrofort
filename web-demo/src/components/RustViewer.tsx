@@ -86,7 +86,7 @@ export function RustViewer({ unit, log }: { unit: SpecUnit | null; log: RunLog }
 const TOKEN =
   /(\/\/.*$)|("(?:[^"\\]|\\.)*")|(#!?\[[^\]]*\])|\b(pub|fn|let|mut|const|struct|enum|impl|for|in|if|else|match|return|use|mod|while|loop|break|continue|as|self|Self|where|type)\b|\b(f64|f32|usize|i32|u8|bool|Vec|Result|Option|Ok|Err|Some|None|String)\b|(\b\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?\b)|([a-z_][a-z0-9_]*!)/g;
 
-function RustLine({ text }: { text: string }) {
+export function RustLine({ text }: { text: string }) {
   const out: { t: string; c: string }[] = [];
   let last = 0;
   for (const m of text.matchAll(TOKEN)) {

@@ -8,8 +8,9 @@
     "wasm": "cd ../oracle-harness && wasm-pack build --target web",
     "check-wasm": "node scripts/check-wasm.mjs",
     "dev": "npm run check-wasm && vite",
-    "build": "npm run check-wasm && tsc -b && vite build",
-    "preview": "vite preview"
+    "build": "npm run check-wasm && npm run check-links && tsc -b && vite build",
+    "preview": "vite preview",
+    "check-links": "node scripts/check-links.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
