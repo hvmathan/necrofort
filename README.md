@@ -144,7 +144,7 @@ cd web-demo && npm ci && npm run build       # or: npm run dev
 
 ### Deploying the web demo
 
-`.github/workflows/pages.yml` builds the wasm and the UI and publishes them to GitHub Pages on every push to `main` (or on a manual run). One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+GitHub Pages serves the `gh-pages` branch at https://hvmathan.github.io/necrofort/. On every push to `main`, or when run manually, `.github/workflows/pages.yml` builds the wasm and the UI and force-pushes the result to `gh-pages`. To publish by hand, run `npm run build` in `web-demo/` and push the contents of `web-demo/dist/` to `gh-pages`.
 
 ## Repository layout
 

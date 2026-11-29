@@ -1,5 +1,5 @@
-# Builds the web demo (wasm-pack + Vite) and publishes it to GitHub Pages.
-# One-time setup: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+# Builds the web demo (wasm-pack + Vite) and publishes it to the gh-pages branch,
+# which GitHub Pages serves at https://hvmathan.github.io/necrofort/.
 #
 # This is a deploy job only. The verification gate (gfortran differential
 # proptests, clippy, pytest) stays local, as required by
@@ -13,9 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
@@ -54,18 +52,16 @@ jobs:
           npm ci
           npm run build
 
-      - uses: actions/configure-pages@v5
-
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: web-demo/dist
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publish to gh-pages
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          cd web-demo/dist
+          touch .nojekyll
+          printf '# gh-pages\n\nBuilt web demo from `web-demo/` (commit %s). Generated; do not edit.\n' "${SHA::7}" > README.md
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "deploy: web demo build from ${SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
