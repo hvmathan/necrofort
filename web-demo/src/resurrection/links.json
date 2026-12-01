@@ -1,0 +1,136 @@
+{
+  "UMAT": {
+    "rust": ["const VOIGT_PAIRS", "impl Material", "fn stress_pass", "fn perturb", "pub fn umat(", "pub fn umat_wasm("],
+    "epitaph": "Here lies the cartilage model. Killed by GO TO.",
+    "causes": [
+      "Two backward GO TOs (80, 90) drive the Jacobian loop",
+      "Will not compile without Abaqus' private ABA_PARAM.INC",
+      "Perturbs the caller's DFGRD1 in place, then puts it back",
+      "Reuses the DO variable i as the perturbation index",
+      "37 by-reference arguments; usable only inside the Abaqus solver"
+    ],
+    "procedure": [
+      "GO TO 80 / 90 became one for loop over the Voigt columns plus a final pass",
+      "The in/out arrays live in an explicit &mut UmatState",
+      "perturb() returns a new matrix; DFGRD1 is never mutated",
+      "Dead DDS != 1 branch (exact Jacobian) dropped: DDS is hard-coded to 1",
+      "Exposed to the browser as umat() via #[wasm_bindgen]"
+    ],
+    "links": [
+      { "f": ["SUBROUTINE UMAT(", "4 CELENT,DFGRD0"], "r": "pub fn umat(", "note": "37 by-reference Abaqus arguments become one input matrix plus one &mut UmatState." },
+      { "f": "INCLUDE 'ABA_PARAM.INC'", "r": null, "note": "Abaqus' private header that sets IMPLICIT REAL*8. Rust needs no include: every type is explicit (f64)." },
+      { "f": ["DIMENSION STRESS(NTENS)", "4 JSTEP(4)"], "r": "state.validate()?;", "note": "Arrays sized by NTENS / NSTATV with no bounds information. Rust validates the lengths up front and returns an error." },
+      { "f": ["ALPHA1=STATEV(8)", "NS0=STATEV(3)"], "r": ["healthy: statev[0]", "ns0: statev[2],"], "note": "Material constants read from STATEV. Note the shift: STATEV(8) is statev[7]." },
+      { "f": ["INDEX(1,1)=1", "INDEX(2,6)=3"], "r": "const VOIGT_PAIRS", "note": "Twelve INDEX assignments become one constant table of Voigt index pairs." },
+      { "f": ["NVEC0(1)=STATEV(5)", "NVEC0(27)=-FFD"], "r": ["let nvec0 = [", "=];"], "note": "27 scalar assignments of fibril directions become one array literal." },
+      { "f": ["80     CONTINUE", "1    *DFGRD(i,K1))*EP/TWO"], "r": ["fn perturb(", "=f"], "note": "Label 80: overwrite the caller's DFGRD1 with a perturbed copy. Rust: a pure function that returns a new matrix.", "kind": "quirk" },
+      { "f": ["90     CONTINUE", "STATEV(K6)=STATE(K6)"], "r": "let pass = stress_pass(&perturb", "note": "Label 90: reset STRESS and STATEV before re-running the stress block. Rust starts every pass from fresh values." },
+      { "f": ["CALL TRANSPOSE(DFGRD1,TRANF)", "CALL DETERMINANT(DFGRD1,DET)"], "r": ["let tranf = transpose(f);", "let det = determinant(f);"], "note": "Calls into the resurrected leaf kernels: b = F Fᵀ and J = det F." },
+      { "f": ["HH=NS0*(RH*C)", "E2MP=E2MP*HH"], "r": ["let hh = ", "e2mp *= hh;"], "note": "Fibril stiffness. 3670/FOUR is INTEGER 3670 promoted to REAL*8; the Rust literal matches it exactly." },
+      { "f": ["DO i=0,8", "STR=(E1MP+E2MP*EPS)"], "r": ["for i in 0..=8", "let str_ ="], "note": "The 9 fibril families. This DO loop reuses i, the GO TO 80 perturbation index (analyzer hazard at line 277). Rust keeps the two apart.", "kind": "quirk" },
+      { "f": ["K3=INDEX(1,K6)", "STRESS(K6)=STRESS(K6)+STRS(K6)"], "r": ["let (k3, k4) = VOIGT_PAIRS[k6];", "*s += str_ * vv;"], "note": "Each fibril's stress is added to the Voigt components." },
+      { "f": ["IF (DDS.NE.1) THEN ! EXACT", "=ENDIF"], "r": null, "note": "Dead code: DDS is hard-coded to 1, so this exact-Jacobian branch never runs. Not ported.", "kind": "gone" },
+      { "f": "STATEV(10)=STRESS(2)", "r": "state.statev[9]", "note": "Fibrillar σ22 saved for post-processing as STATEV(10), i.e. statev[9]." },
+      { "f": ["GM=0.723D0", "STATEV(11)=NSTR(2)"], "r": ["let gm = ", ".collect();"], "note": "Non-fibrillar neo-Hookean matrix. Same operations in the same order, so gfortran and Rust agree bit for bit." },
+      { "f": ["GAG=ALPHA1*", "STRESS(K6)=NSTR(K6)+STRESS(K6)"], "r": ["let gag = ", "nonfibril_s22: nstr[1],"], "note": "GAG osmotic pressure J^-3.22 is subtracted on the diagonal." },
+      { "f": ["IF (DDS.NE.1) THEN ! OTHER PARTS", "=ENDIF"], "r": null, "note": "More dead exact-Jacobian code. Not ported.", "kind": "gone" },
+      { "f": ["IF (KKK.LT.NTENS) THEN", "GO TO 80"], "r": ["for (kkk, &(i, j))", "ddsdde[k5 + ntens * kkk]"], "note": "GO TO 80: the backward jump that loops over Voigt columns becomes a for loop.", "kind": "quirk" },
+      { "f": ["IF (KKK.EQ.NTENS) THEN", "GO TO 90"], "r": "let base = stress_pass(dfgrd1", "note": "Restore DFGRD1, then GO TO 90 for one last unperturbed pass. Rust just runs that pass on the untouched input.", "kind": "quirk" },
+      { "f": ["W2=ONE/EP", "DDSDDE(K5,K6)=W1*DDSDDE(K5,K6)-W2*STRESS(K5)"], "r": ["let w2 = 1.0 / UMAT_PERTURBATION;", "*d = w1 * *d"], "note": "Forward-difference Jacobian. EP=10D-8 is 1e-7." },
+      { "f": "=RETURN", "r": "=Ok(())", "note": "Results are written to the explicit state, and errors are values instead of corrupted memory." },
+      { "f": null, "r": "pub fn umat_wasm(", "note": "New in 2026: the browser entrypoint. The Lab tab calls this.", "kind": "new" }
+    ]
+  },
+  "TRANSPOSE": {
+    "rust": ["pub fn transpose(", "pub fn transpose_wasm("],
+    "epitaph": "Shadowed an intrinsic. Never complained.",
+    "exactness": "bit-identical (asserted on every entry)",
+    "causes": ["Named like the Fortran 90 TRANSPOSE intrinsic", "Writes its result through the AT argument"],
+    "procedure": ["Returns a fresh matrix by value", "1-based (i,j) kept readable through ix()"],
+    "links": [
+      { "f": ["SUBROUTINE TRANSPOSE(A,AT)", "DOUBLE PRECISION A(3,3), AT(3,3)"], "r": "pub fn transpose(", "note": "Output argument AT becomes a return value." },
+      { "f": ["Do i = 1 , 3", "AT(j,i) = A(i,j)"], "r": ["for i in 1..=3", "at_[ix(j, i)]"], "note": "Same 1-based loops; ix() maps (i,j) to the column-major offset." },
+      { "f": "=RETURN", "r": "=at_", "note": "Returned by value." },
+      { "f": null, "r": "pub fn transpose_wasm(", "note": "New: callable from JavaScript.", "kind": "new" }
+    ]
+  },
+  "DETERMINANT": {
+    "rust": ["pub fn determinant(", "pub fn determinant_wasm("],
+    "epitaph": "Six terms. Never reordered.",
+    "exactness": "within 16·ε·Σ|terms| (tested on general and near-singular matrices)",
+    "causes": ["Result written through the DET argument"],
+    "procedure": ["Same six products, summed in the same order", "Returns f64"],
+    "links": [
+      { "f": ["SUBROUTINE DETERMINANT", "DOUBLE PRECISION A(3,3), DET"], "r": "pub fn determinant(", "note": "Output argument DET becomes the return value." },
+      { "f": ["DET=A(1,1)", "2 +A(3,1)"], "r": ["at(a, 1, 1) * at(a, 2, 2)", "- at(a, 3, 1) * at(a, 1, 3)"], "note": "Continuation lines 1 and 2 (column 6) join into one expression. Rust keeps the term order, so the rounding is the same." },
+      { "f": null, "r": "pub fn determinant_wasm(", "note": "New: callable from JavaScript.", "kind": "new" }
+    ]
+  },
+  "VMATMUL": {
+    "rust": ["pub fn vmatmul(", "pub fn vmatmul_wasm("],
+    "epitaph": "Wrote past the end when N < 4.",
+    "exactness": "within 8·ε·Σ|a·b|; untouched entries checked bit for bit",
+    "causes": ["Writes C(1..4) even when C is shorter", "C(5), C(6) written only when N == 6"],
+    "procedure": ["N comes from the slice length, so it can't disagree", "N < 4 returns an error", "The N == 6 quirk is kept on purpose"],
+    "links": [
+      { "f": ["SUBROUTINE VMATMUL", "INTEGER i , j"], "r": ["pub fn vmatmul(", "return Err(VoigtError::OutputTooShort"], "note": "C(N) has no bounds information. Rust takes N from the slice and rejects N < 4." },
+      { "f": "C(1)=", "r": "c[0] =", "note": "C(1) is c[0]: 1-based Fortran, 0-based Rust." },
+      { "f": "C(2)=", "r": "c[1] =", "note": "b22" },
+      { "f": "C(3)=", "r": "c[2] =", "note": "b33" },
+      { "f": "C(4)=", "r": "c[3] =", "note": "b12" },
+      { "f": "IF (N.EQ.6) THEN", "r": "if n == NTENS_SOLID", "note": "Quirk kept: for N = 5 or N > 6 the extra entries are left untouched. The test checks this with a sentinel value.", "kind": "quirk" },
+      { "f": "C(5)=", "r": "c[4] =", "note": "b13" },
+      { "f": "C(6)=", "r": "c[5] =", "note": "b23" },
+      { "f": "=RETURN", "r": "=Ok(())", "note": "Success is explicit." },
+      { "f": null, "r": "pub fn vmatmul_wasm(", "note": "New: callable from JavaScript.", "kind": "new" }
+    ]
+  },
+  "TENF": {
+    "rust": ["pub fn tenf(", "pub fn tenf_wasm("],
+    "epitaph": "Read V(4) whether it existed or not.",
+    "exactness": "bit-identical (asserted on every entry)",
+    "causes": ["Reads V(4) even when N < 4"],
+    "procedure": ["N < 4 returns an error", "Every subscript shifted by one (the --demo-bug run plants exactly this slip, and self-heal fixes it)"],
+    "links": [
+      { "f": ["SUBROUTINE TENF(V,N,M)", "DOUBLE PRECISION V(N),M(3,3)"], "r": ["pub fn tenf(", "return Err(VoigtError::InputTooShort"], "note": "V(N) with N < 4 would read out of bounds; Rust returns an error." },
+      { "f": "M(1,1)=V(1)", "r": "// M(1,1)=V(1)", "note": "V(1) is v[0]." },
+      { "f": "M(2,1)=V(4)", "r": "// M(2,1)=V(4)", "note": "V(4) is v[3]." },
+      { "f": "IF (N.EQ.6) THEN#1", "r": "if n == NTENS_SOLID#1", "note": "3D elements carry out-of-plane shear." },
+      { "f": "M(3,1)=V(5)", "r": "// M(3,1)=V(5)", "note": "The line the --demo-bug run breaks: Rust had v[5] (copied from V(5)) instead of v[4]. proptest caught it and self-heal fixed it.", "kind": "quirk" },
+      { "f": "M(3,1)=0", "r": "// M(3,1)=0", "note": "Plane case: zero." },
+      { "f": "M(1,2)=V(4)", "r": "// M(1,2)=V(4)", "note": "Symmetric." },
+      { "f": "M(2,2)=V(2)", "r": "// M(2,2)=V(2)", "note": "V(2) is v[1]." },
+      { "f": "IF (N.EQ.6) THEN#2", "r": "if n == NTENS_SOLID#2", "note": "Second 3D branch." },
+      { "f": "M(3,2)=V(6)", "r": "// M(3,2)=V(6)", "note": "V(6) is v[5]." },
+      { "f": "M(1,3)=V(5)", "r": "// M(1,3)=V(5)", "note": "V(5) is v[4]." },
+      { "f": "M(2,3)=V(6)", "r": "// M(2,3)=V(6)", "note": "V(6) is v[5]." },
+      { "f": "M(3,2)=0", "r": "// M(3,2)=0", "note": "Plane case: zero." },
+      { "f": "M(1,3)=0", "r": "// M(1,3)=0", "note": "Plane case: zero." },
+      { "f": "M(2,3)=0", "r": "// M(2,3)=0", "note": "Plane case: zero." },
+      { "f": "M(3,3)=V(3)", "r": "// M(3,3)=V(3)", "note": "V(3) is v[2]." },
+      { "f": "=RETURN", "r": "=Ok(m)", "note": "The tensor is returned by value." },
+      { "f": null, "r": "pub fn tenf_wasm(", "note": "New: callable from JavaScript.", "kind": "new" }
+    ]
+  },
+  "SDVINI": {
+    "rust": [],
+    "epitaph": "Does not compile. Rests undisturbed.",
+    "causes": ["CALL RANDOM-NUMBER is not a valid name", "(5.OR.6) applies .OR. to integers", "Reads STATEV(10) before setting it"],
+    "procedure": ["Left buried: porting it would mean guessing the author's intent", "The Lab builds STATEV the way SDVINI lays it out"],
+    "links": [
+      { "f": "CALL RANDOM-NUMBER(RPHI)", "r": null, "note": "gfortran rejects this: '-' cannot follow a subroutine name. RANDOM_NUMBER was probably meant.", "kind": "gone" },
+      { "f": "(5.OR.6)", "r": null, "note": "gfortran rejects this: .OR. needs LOGICAL operands. STATEV(1).EQ.5 .OR. STATEV(1).EQ.6 was probably meant.", "kind": "gone" },
+      { "f": "1.4*(DEPTH**TWO)", "r": null, "note": "Single-precision literals (1.4, 1.1, 0.59) in REAL*8 code are rounded to f32 first. The Lab reproduces this with Math.fround.", "kind": "gone" },
+      { "f": "STATEV(8)=G(STATEV(10))", "r": null, "note": "Reads STATEV(10) before it is set, so G(0) is out of bounds. The Lab uses the layer index STATEV(7) instead.", "kind": "gone" }
+    ]
+  },
+  "FLOW": {
+    "rust": [],
+    "epitaph": "Pore-fluid boundary condition. Its turn will come.",
+    "causes": ["Not part of the stress kernel"],
+    "procedure": ["Scheduled for a later phase"],
+    "links": [
+      { "f": ["SUBROUTINE FLOW(", "1 JLTYP,SNAME)"], "r": null, "note": "Abaqus FLOW boundary condition. Not part of the stress kernel, so it is scheduled for a later phase.", "kind": "gone" }
+    ]
+  }
+}

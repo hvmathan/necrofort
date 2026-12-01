@@ -77,3 +77,309 @@
 input[type="range"] {
   accent-color: var(--color-ecto-400);
 }
+
+/* ------------------------------------------------------------------ */
+/* Kiroween atmosphere                                                 */
+/* ------------------------------------------------------------------ */
+
+.moon {
+  background: radial-gradient(circle at 38% 35%, #fffbe9 0 22%, #f1e7c4 40%, #cdbf91 70%, #a89a6e 100%);
+  box-shadow:
+    0 0 60px 20px rgb(255 243 200 / 0.16),
+    0 0 180px 60px rgb(111 240 154 / 0.06);
+  opacity: 0.55;
+}
+.moon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 62% 58%, rgb(120 105 70 / 0.35) 0 9%, transparent 10%),
+    radial-gradient(circle at 30% 66%, rgb(120 105 70 / 0.3) 0 6%, transparent 7%),
+    radial-gradient(circle at 55% 28%, rgb(120 105 70 / 0.25) 0 5%, transparent 6%);
+}
+
+.fog {
+  background: radial-gradient(ellipse at 25% 60%, rgb(180 190 210 / 0.08), transparent 60%),
+    radial-gradient(ellipse at 75% 50%, rgb(111 240 154 / 0.05), transparent 55%);
+  filter: blur(14px);
+  animation: fog-drift 60s linear infinite;
+}
+.fog-b {
+  animation-duration: 95s;
+  animation-direction: reverse;
+  opacity: 0.8;
+}
+@keyframes fog-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.bat {
+  left: -80px;
+  animation: bat-fly 22s linear infinite;
+  opacity: 0.85;
+}
+.bat-wings {
+  transform-origin: 50% 40%;
+  animation: flap 0.28s ease-in-out infinite alternate;
+}
+@keyframes bat-fly {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(30vw, 4vh);
+  }
+  50% {
+    transform: translate(55vw, -3vh);
+  }
+  75% {
+    transform: translate(85vw, 5vh);
+  }
+  100% {
+    transform: translate(115vw, 0);
+  }
+}
+@keyframes flap {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.45);
+  }
+}
+
+.lightning {
+  background: radial-gradient(ellipse at 70% 0%, rgb(200 220 255 / 0.18), transparent 60%);
+  opacity: 0;
+  animation: lightning 13s infinite;
+}
+@keyframes lightning {
+  0%,
+  91%,
+  94%,
+  100% {
+    opacity: 0;
+  }
+  92% {
+    opacity: 1;
+  }
+  93% {
+    opacity: 0.2;
+  }
+  93.5% {
+    opacity: 0.8;
+  }
+}
+
+.title-flicker {
+  text-shadow:
+    0 0 18px rgb(111 240 154 / 0.25),
+    0 0 2px rgb(255 255 255 / 0.3);
+  animation: flicker 7s infinite;
+}
+.title-flicker span {
+  text-shadow: 0 0 16px rgb(111 240 154 / 0.7);
+}
+@keyframes flicker {
+  0%,
+  18%,
+  22%,
+  25%,
+  53%,
+  57%,
+  100% {
+    opacity: 1;
+  }
+  20%,
+  24%,
+  55% {
+    opacity: 0.55;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Resurrection Chamber                                                */
+/* ------------------------------------------------------------------ */
+
+.tomb {
+  box-shadow: inset 0 6px 14px rgb(0 0 0 / 0.5);
+}
+.tomb::after {
+  content: "";
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  bottom: -2px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #1b1f2c;
+}
+.tomb-risen {
+  box-shadow:
+    inset 0 6px 14px rgb(0 0 0 / 0.5),
+    0 -6px 28px -6px rgb(111 240 154 / 0.45);
+}
+
+.crt {
+  position: relative;
+}
+.crt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 60%, rgb(0 0 0 / 0.45) 100%);
+  border-radius: inherit;
+  z-index: 15;
+}
+.phosphor {
+  text-shadow: 0 0 6px rgb(255 179 71 / 0.35);
+}
+
+.risen {
+  box-shadow:
+    0 0 0 1px rgb(52 217 120 / 0.15),
+    0 0 50px -16px rgb(52 217 120 / 0.55);
+}
+.drip {
+  position: absolute;
+  top: 82px;
+  left: 0;
+  right: 0;
+  height: 16px;
+  z-index: 11;
+  pointer-events: none;
+  background: radial-gradient(circle at 6% 0, #34d978 0 7px, transparent 8px),
+    radial-gradient(circle at 21% 0, #34d978 0 4px, transparent 5px),
+    radial-gradient(circle at 47% 0, #34d978 0 9px, transparent 10px),
+    radial-gradient(circle at 73% 0, #34d978 0 5px, transparent 6px),
+    radial-gradient(circle at 91% 0, #34d978 0 7px, transparent 8px);
+  opacity: 0.35;
+  filter: drop-shadow(0 0 6px rgb(52 217 120 / 0.6));
+}
+
+.rise {
+  animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.zap {
+  background: radial-gradient(ellipse at 50% 30%, rgb(220 255 235 / 0.65), rgb(111 240 154 / 0.15) 40%, transparent 70%);
+  animation: zap 0.9s ease-out both;
+}
+@keyframes zap {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  16% {
+    opacity: 0.1;
+  }
+  24% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.stamp {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.12em;
+  color: #6ff09a;
+  border: 3px solid #6ff09a;
+  border-radius: 8px;
+  padding: 2px 12px;
+  transform: rotate(-12deg);
+  text-shadow: 0 0 12px rgb(111 240 154 / 0.8);
+  animation: stamp 2.6s ease-out both;
+}
+@keyframes stamp {
+  0%,
+  30% {
+    opacity: 0;
+    transform: rotate(-12deg) scale(2.2);
+  }
+  40% {
+    opacity: 1;
+    transform: rotate(-12deg) scale(0.95);
+  }
+  48% {
+    transform: rotate(-12deg) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.ecg {
+  stroke-dasharray: 220;
+  animation: ecg 1.6s linear infinite;
+  filter: drop-shadow(0 0 4px rgb(111 240 154 / 0.8));
+}
+@keyframes ecg {
+  from {
+    stroke-dashoffset: 220;
+  }
+  to {
+    stroke-dashoffset: -220;
+  }
+}
+
+.stitch {
+  animation: stitch 1s linear infinite;
+  filter: drop-shadow(0 0 4px rgb(111 240 154 / 0.8));
+}
+@keyframes stitch {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+.coffin {
+  clip-path: polygon(30% 0, 70% 0, 100% 22%, 82% 100%, 18% 100%, 0 22%);
+  background: linear-gradient(160deg, #3a2a1c, #1d140d);
+  box-shadow: inset 0 0 30px rgb(0 0 0 / 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .bat,
+  .lightning,
+  .zap,
+  .stamp {
+    display: none;
+  }
+}

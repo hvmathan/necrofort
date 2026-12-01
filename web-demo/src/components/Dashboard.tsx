@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { GITHUB_REPO, RUN_LOG, SOURCE_LINES, SPEC } from "../data";
+import { BeforeAfter } from "./BeforeAfter";
 import { HealPanel } from "./HealPanel";
 import { PrPanel } from "./PrPanel";
+import { RustViewer } from "./RustViewer";
 import { SourceViewer } from "./SourceViewer";
 import { SpecPanel } from "./SpecPanel";
 import { StateGraph } from "./StateGraph";
@@ -13,6 +15,7 @@ const total = log.transitions.length;
 export function Dashboard() {
   const [unitName, setUnitName] = useState("UMAT");
   const unit = useMemo(() => SPEC.units.find((u) => u.name === unitName) ?? null, [unitName]);
+  const [rightTab, setRightTab] = useState<"spec" | "rust">("spec");
   const [revealed, setRevealed] = useState(total);
   const [playing, setPlaying] = useState(false);
 
@@ -39,6 +42,7 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col gap-5">
+      <BeforeAfter log={log} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
         <Stat label="Units parsed" value={SPEC.summary.units} sub={`${SPEC.source.lines} lines · ${SPEC.source.line_endings}`} />
         <Stat label="Resurrected" value={`${resurrected}/${SPEC.summary.units}`} sub="leaves first" tone="ecto" />
@@ -131,8 +135,33 @@ export function Dashboard() {
             </div>
           </div>
         </Panel>
-        <Panel title="Generated Kiro spec" icon="📜" className="h-[640px]" right={<span className="font-mono text-[11px] text-bone-500">{SPEC.schema}</span>}>
-          {unit && <SpecPanel unit={unit} log={log} />}
+        <Panel
+          title={rightTab === "spec" ? "Generated Kiro spec" : "Resurrected Rust"}
+          icon={rightTab === "spec" ? "📜" : "🧟"}
+          className="h-[640px]"
+          right={
+            <div className="flex gap-1 rounded-lg border border-crypt-700 bg-crypt-850 p-0.5" role="tablist" aria-label="Right panel view">
+              {(
+                [
+                  ["spec", "Kiro Spec"],
+                  ["rust", "Resurrected Rust"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  type="button"
+                  key={id}
+                  role="tab"
+                  aria-selected={rightTab === id}
+                  onClick={() => setRightTab(id)}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${rightTab === id ? "bg-ecto-900/70 text-ecto-300 shadow-[inset_0_0_0_1px_rgb(52_217_120/0.4)]" : "text-bone-300 hover:text-bone-50"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          }
+        >
+          {rightTab === "spec" ? unit && <SpecPanel unit={unit} log={log} /> : <RustViewer unit={unit} log={log} />}
         </Panel>
       </div>
 
