@@ -1,8 +1,55 @@
 # 🪦 NecroFort ⚡
 
-**Kiroween 2026 · Resurrection category.** NecroFort raises a real Fortran 77 cartilage model from its fixed-form grave and brings it back as memory-safe Rust that also runs in the browser as WebAssembly. Kiro agents did the digging. The gfortran-compiled original is the judge: 7,168 property-based test cases check that the Rust behaves exactly like the Fortran.
+**Kiroween 2026 · Resurrection category · Built with Kiro**
 
-**▶ Live demo: https://hvmathan.github.io/necrofort/** (published by `.github/workflows/pages.yml`, see [Deploying](#deploying-the-web-demo))
+> **NecroFort** = *necro* (Greek for "dead", as in raising the dead) + *Fort*ran, and a safe *fort*ress for the code to live in now.
+
+**▶ Live demo: https://hvmathan.github.io/necrofort/**
+
+## Why this matters
+
+Cartilage is the smooth, rubbery layer that covers the ends of the bones in your knees, hips and other joints. It lets them glide and absorbs shocks. When it wears away, bone grinds on bone: that's **osteoarthritis**, one of the most common causes of joint pain and disability worldwide.
+
+To understand how cartilage fails, researchers build computer models of it and test virtual tissue instead of real patients. [BioUMAT](https://github.com/shayansss/bioumat) is one of those models. It describes how healthy and osteoarthritic cartilage pushes back when squeezed, and it was used in [a 2019 study](https://doi.org/10.1177/0954411919854011) of how cartilage degenerates.
+
+There's a catch. Although the model is recent, it's written in **Fortran 77, a language from 1978**. Each line must fit the columns of an 80-column punch card, the code jumps around with `GO TO`, and it only runs inside one expensive engineering simulator. Much of today's research code is trapped this way.
+
+**NecroFort brings it back to life** as modern, memory-safe Rust that runs on any computer and in any web browser. Thousands of automated tests prove the new version gives the same answers as the original.
+
+**Why resurrect it?** Code that is locked in an old language and a single tool is hard to share, check, or improve. Once it is free, researchers, students and future tools can:
+- run it anywhere,
+- teach with it,
+- connect it to modern software,
+- keep extending it.
+
+**Bringing old science back to life keeps it useful as our knowledge grows.**
+
+## 👻 How Kiro raised the dead
+
+Kiro did the actual resurrection work: reading the Fortran, writing the Rust, running every check, and opening every pull request. Most of that came from a few plain-language instructions written into the repo. Here's what each Kiro feature did:
+
+- **🧭 Steering: Kiro learned 1970s Fortran rules before touching the code.** [`.kiro/steering/`](.kiro/steering/) gives Kiro three standing instructions:
+  - `f77-semantics.md`: punch-card columns, implicit I–N typing, 1-based column-major arrays, and how to remove `GO TO`s safely.
+  - `rust-wasm-rules.md`: no `unsafe` code, explicit state instead of hidden globals, and browser entrypoints.
+  - `verification-loop.md`: no change counts as done until four checks pass, and at most 5 repair attempts.
+
+  These rules shaped every line Kiro wrote.
+- **📜 Spec: a plan Kiro could follow, check off, and be held to.** [`.kiro/specs/f77-resurrection/`](.kiro/specs/f77-resurrection/) holds:
+  - the requirements, in EARS format ("WHEN … THEN the Rust port SHALL …")
+  - a design with an analysis of each Fortran routine
+  - a task list: all 19 Phase 1 and Phase 2 tasks are done, and 3 more (`FLOW`, `SDVINI`, a smarter healer) are queued for later
+- **🪝 Hooks: automatic checks on every edit.** [`.kiro/hooks/on-rust-edit.json`](.kiro/hooks/on-rust-edit.json) runs the full test suite against the original Fortran whenever Kiro saves a Rust file, so wrong translations are caught right away.
+- **🤖 The Kiro agent did the heavy lifting end to end:**
+  - set up gfortran, wasm-pack and the WebAssembly target in a locked-down sandbox
+  - ported all five routines, including UMAT's `GO TO 80/90` loop
+  - wrote the 7,168-case proof against gfortran, planted bugs to prove the tests catch them, and fixed what it found
+  - built the analyzer, the self-healing pipeline and this web UI
+  - opened PRs #1–#3 and published the live site
+- **🔁 The same loop, written down.** [`orchestrator/`](orchestrator/) turns Kiro's workflow into a repeatable pipeline: **Parse → Spec → Transmute → Oracle Gate → Self-Heal → PR**. It writes Kiro-style specs for each routine, and its `--demo-bug` mode shows a planted bug being caught and repaired automatically.
+
+**The result:** a 2019 cartilage model, written in a 1978 language, now runs in your browser in microseconds. It is proven, test by test, to match the original. Kiro did the work, and the repo holds the steering, spec and hooks that guided it.
+
+> NecroFort is a software demonstration. It reproduces a published research model; it is not a medical device and must not be used for diagnosis or treatment.
 
 ![The Resurrection Chamber: Fortran 77 UMAT on the left, its Rust port on the right, linked line by line](docs/screenshots/chamber-umat.png)
 
